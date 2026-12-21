@@ -268,6 +268,10 @@ function checkNpm(prog, args) {
     block('npx --yes downloads and runs packages without asking. Add the tool to devDependencies.');
   if (a.includes('drizzle-kit') && a.includes('push'))
     block('drizzle-kit push skips migrations. Use npm run db:generate and npm run db:migrate.');
+  if (a.includes('drizzle-kit') && (a.includes('migrate') || a.includes('studio')))
+    block(
+      'drizzle-kit migrate and studio connect to whatever DATABASE_URL holds, skipping the local-only check. Use npm run db:migrate.',
+    );
   if (a.some((x) => x.startsWith('db:migrate:remote')))
     block(
       'db:migrate:remote migrates staging or production and runs only in GitHub Actions. Use npm run db:migrate for the local database.',

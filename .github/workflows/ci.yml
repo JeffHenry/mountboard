@@ -124,7 +124,7 @@ jobs:
       - id: app
         name: Detect app and Supabase config
         run: |
-          echo "exists=$([ -f package-lock.json ] && [ -f supabase/config.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "exists=$([ -f package-lock.json ] && [ -f supabase/config.jsonc ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "e2e=$([ -f playwright.config.ts ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - if: steps.app.outputs.exists == 'true'
         uses: actions/setup-node@v6
