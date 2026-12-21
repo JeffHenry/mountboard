@@ -4,7 +4,7 @@ MountBoard tracks taxidermy mounts from drop-off to pickup, keeps state wildlife
 
 ## Stack (fixed; propose an ADR in `docs/adr/` before changing any of it)
 
-- Next.js (App Router) + TypeScript (strict), React Server Components by default
+- Next.js (App Router) + TypeScript (strict), React Server Components by default. Next 16 differs from older versions: check the docs bundled in `node_modules/next/dist/docs/` before using an API you're unsure of
 - Supabase: Postgres, Auth (magic link), Storage. Drizzle ORM for schema, queries and migrations
 - Zod for every input boundary, React Hook Form for forms, Tailwind + shadcn/ui for UI
 - Vitest (unit, integration), Playwright (e2e), ESLint + Prettier
@@ -15,7 +15,7 @@ MountBoard tracks taxidermy mounts from drop-off to pickup, keeps state wildlife
 
 | Task                                                                                              | Command                                                      |
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Everything CI checks, in one go                                                                   | `npm run check`                                              |
+| Lint, format, types, unit tests with coverage, `db:check`, build (CI's quality and build jobs)    | `npm run check`                                              |
 | Lint / fix                                                                                        | `npm run lint` / `npm run lint:fix`                          |
 | Format / verify formatting                                                                        | `npm run format` / `npm run format:check`                    |
 | Type check                                                                                        | `npm run typecheck`                                          |
@@ -28,6 +28,8 @@ MountBoard tracks taxidermy mounts from drop-off to pickup, keeps state wildlife
 | Check migration history is consistent (CI also fails if the schema has changes with no migration) | `npm run db:check`                                           |
 
 If a script in this table doesn't exist yet, add it to `package.json` rather than running the tool by another route.
+
+`npm run check` leaves out the integration and e2e tests because they need Docker and local Supabase running. Run them too before handing back work that touches the database, routes or the critical path.
 
 `npm run db:migrate:remote` also exists. Only GitHub Actions runs it, to migrate staging and production. Claude never runs it; the settings and hook block it.
 

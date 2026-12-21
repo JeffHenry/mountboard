@@ -50,7 +50,7 @@ Staging also deploys the app and runs `deploy-staging.yml` at the same time, so 
 | `dependency-review`                                  | ci.yml     | No new dependency with a known high-severity vulnerability                                   |
 | `codeql (javascript-typescript)`, `codeql (actions)` | codeql.yml | Static security analysis of the code and the workflows                                       |
 
-Jobs skip their steps until the app exists (`package-lock.json`, `supabase/config.toml`, `playwright.config.ts`), so the first push passes before milestone 2 is built.
+Jobs skip their steps until the app exists (`package-lock.json`, `supabase/config.jsonc`, `playwright.config.ts`), so the first push passes before milestone 2 is built.
 
 ## One-time setup
 
@@ -110,19 +110,25 @@ Then edit `.github/CODEOWNERS` with your username and commit that on your first 
 
 ### 7. Supabase
 
-- Local: `npm run db:start` (added in milestone 2) runs the stack in Docker
+- Local: `npm run db:start` runs the stack in Docker. Only one local Supabase stack can hold the default ports at a time; stop another project's stack before starting this one
 - Create two hosted projects: `mountboard-staging` and `mountboard-production`. The free plan allows two active projects; staging pausing after a week idle is fine
-- Copy each project's Postgres connection string for the next step
+- From each project's Connect button, copy two connection strings and keep them with the database password:
+  - **Session pooler** (port 5432) for the GitHub environment secrets in step 8. Don't use the Direct connection: it's IPv6-only on the free plan, and GitHub's runners can't reach IPv6
+  - **Transaction pooler** (port 6543) for Vercel's `DATABASE_URL` in step 9, as Supabase recommends for serverless functions
+- After step 9, set each project's Authentication > URL Configuration: Site URL to that Vercel project's domain, and for staging also add your Vercel preview URL pattern to Redirect URLs so magic links work on PR previews
 
 ### 8. GitHub environments (Settings > Environments)
 
-- `staging`: secret `STAGING_DATABASE_URL`. Deployment branches: `main` only
-- `production`: secret `PRODUCTION_DATABASE_URL`. Required reviewer: you. Deployment branches: `main` only
+- `staging`: secret `STAGING_DATABASE_URL` (Session pooler string). Deployment branches: `main` only
+- `production`: secret `PRODUCTION_DATABASE_URL` (Session pooler string). Required reviewer: you. Leave "Prevent self-review" unticked, or you can't approve your own release. Deployment branches: `main` only
 
 ### 9. Vercel
 
-- Project `mountboard-staging` from this repo: production branch `main`, env vars pointing at staging Supabase. Previews for PRs come from this project
-- Project `mountboard` from the same repo: production branch `release`, env vars pointing at production Supabase. Under Git > Ignored Build Step, skip every branch except `release` so it doesn't build PR previews
+Do this once the foundation branch is pushed; before that there's no app to build.
+
+- Project `mountboard-staging` from this repo: production branch `main`, env vars from `.env.example` filled with staging values (`DATABASE_URL` is the Transaction pooler string). Previews for PRs come from this project. Optionally, set its Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" = "release" ] && exit 0 || exit 1` so it skips the `release` branch
+- Project `mountboard` from the same repo: production branch `release`, env vars filled with production values. Set Git > Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" = "release" ] && exit 1 || exit 0` so it builds only `release` (Vercel builds when the command exits 1 and skips when it exits 0)
+- Server code validates env vars the first time it reads them (`src/server/env.ts`), so a missing variable fails with its name rather than a confusing error later
 - Vercel's Hobby plan is for non-commercial use. Move to Pro before charging shops
 
 ### 10. Open the project in Claude Code
