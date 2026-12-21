@@ -36,11 +36,11 @@ Out of scope:
 
 ## Test plan
 
-| Level | Case |
-| --- | --- |
-| Unit | |
-| Integration | |
-| E2E | |
+| Level       | Case |
+| ----------- | ---- |
+| Unit        |      |
+| Integration |      |
+| E2E         |      |
 
 ## Risks and open questions
 

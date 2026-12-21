@@ -63,7 +63,10 @@ function tokenize(text) {
 }
 
 function programName(token) {
-  return p.basename(token.replace(/\\/g, '/')).toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, '');
+  return p
+    .basename(token.replace(/\\/g, '/'))
+    .toLowerCase()
+    .replace(/\.(exe|cmd|bat|ps1)$/, '');
 }
 
 const tokens = tokenize(command);
@@ -82,14 +85,33 @@ for (const t of tokens) {
 if (current.length) segments.push(current);
 
 // Strip wrappers that just run their argument, e.g. `bash -c "git push"` or `cmd /c ...`.
-const WRAPPERS = new Set(['bash', 'sh', 'zsh', 'cmd', 'powershell', 'pwsh', 'env', 'timeout', 'nohup', 'time', 'nice', 'command', 'xargs']);
+const WRAPPERS = new Set([
+  'bash',
+  'sh',
+  'zsh',
+  'cmd',
+  'powershell',
+  'pwsh',
+  'env',
+  'timeout',
+  'nohup',
+  'time',
+  'nice',
+  'command',
+  'xargs',
+]);
 function unwrap(seg) {
   let s = seg;
   for (let guard = 0; guard < 5 && s.length; guard++) {
     const prog = programName(s[0]);
     if (!WRAPPERS.has(prog)) break;
     s = s.slice(1);
-    while (s.length && (s[0].startsWith('-') || s[0].startsWith('/') && s[0].length <= 3 || /^[A-Z_][A-Z0-9_]*=/.test(s[0]))) {
+    while (
+      s.length &&
+      (s[0].startsWith('-') ||
+        (s[0].startsWith('/') && s[0].length <= 3) ||
+        /^[A-Z_][A-Z0-9_]*=/.test(s[0]))
+    ) {
       s = s.slice(1);
     }
   }
@@ -121,15 +143,19 @@ function resolvePath(raw) {
   if (SAFE_SINKS.has(t.toLowerCase())) return null;
   if (/^(\$HOME|\$env:|%[A-Z_]+%|\$\{?[A-Z_]+)/i.test(t)) return 'UNRESOLVED';
   if (t === '~' || t.startsWith('~/') || t.startsWith('~\\')) t = p.join(os.homedir(), t.slice(1));
-  return normalize(p.isAbsolute(t) || /^[a-zA-Z]:[\\/]/.test(t) || t.startsWith('/') ? t : p.join(cwd, t));
+  return normalize(
+    p.isAbsolute(t) || /^[a-zA-Z]:[\\/]/.test(t) || t.startsWith('/') ? t : p.join(cwd, t),
+  );
 }
 
 function checkPath(raw, why) {
   const resolved = resolvePath(raw);
   if (resolved === null) return;
-  if (resolved === 'UNRESOLVED') block(`${why} uses an environment-variable path (${raw}). Use a path inside the project.`);
+  if (resolved === 'UNRESOLVED')
+    block(`${why} uses an environment-variable path (${raw}). Use a path inside the project.`);
   if (isInside(resolved, projectDir) || isInside(resolved, tempDir)) {
-    if (/(^|\/)\.git(\/|$)/.test(resolved) && why !== 'reading') block(`${why} touches the .git folder (${raw}).`);
+    if (/(^|\/)\.git(\/|$)/.test(resolved) && why !== 'reading')
+      block(`${why} touches the .git folder (${raw}).`);
     return;
   }
   block(`${why} targets a path outside the project (${raw}). Only work inside ${projectDir}.`);
@@ -138,63 +164,225 @@ function checkPath(raw, why) {
 // ---------- rules ----------
 
 const GIT_BLOCKED = new Set([
-  'commit', 'push', 'merge', 'rebase', 'reset', 'tag', 'cherry-pick', 'revert', 'am', 'clean',
-  'restore', 'filter-branch', 'filter-repo', 'update-ref', 'replace', 'gc', 'prune', 'remote', 'config',
+  'commit',
+  'push',
+  'merge',
+  'rebase',
+  'reset',
+  'tag',
+  'cherry-pick',
+  'revert',
+  'am',
+  'clean',
+  'restore',
+  'filter-branch',
+  'filter-repo',
+  'update-ref',
+  'replace',
+  'gc',
+  'prune',
+  'remote',
+  'config',
 ]);
-const GIT_OPTS_WITH_VALUE = new Set(['-c', '-C', '--git-dir', '--work-tree', '--namespace', '--exec-path']);
+const GIT_OPTS_WITH_VALUE = new Set([
+  '-c',
+  '-C',
+  '--git-dir',
+  '--work-tree',
+  '--namespace',
+  '--exec-path',
+]);
 
 function checkGit(args) {
   let i = 0;
   while (i < args.length && args[i].startsWith('-')) i += GIT_OPTS_WITH_VALUE.has(args[i]) ? 2 : 1;
   const sub = (args[i] || '').toLowerCase();
   const rest = args.slice(i + 1);
-  const msg = 'commits, pushes, merges, history rewrites and discarding changes are done by the developer. Prepare the change and run /ship-prep instead.';
+  const msg =
+    'commits, pushes, merges, history rewrites and discarding changes are done by the developer. Prepare the change and run /ship-prep instead.';
   if (GIT_BLOCKED.has(sub)) {
-    if (sub === 'remote' && (rest.length === 0 || ['-v', 'show', 'get-url'].includes(rest[0]))) return;
-    if (sub === 'config' && rest.some((a) => ['--get', '--list', '-l', '--get-all'].includes(a))) return;
+    if (sub === 'remote' && (rest.length === 0 || ['-v', 'show', 'get-url'].includes(rest[0])))
+      return;
+    if (sub === 'config' && rest.some((a) => ['--get', '--list', '-l', '--get-all'].includes(a)))
+      return;
     block(`git ${sub}: ${msg}`);
   }
-  if (sub === 'checkout' && rest.some((a) => a === '--' || a === '.' || a === '-f' || a === '--force')) block(`git checkout that discards changes: ${msg}`);
-  if (sub === 'switch' && rest.some((a) => ['-f', '--force', '--discard-changes', '-C'].includes(a))) block(`forced git switch: ${msg}`);
-  if (sub === 'branch' && rest.some((a) => ['-d', '-D', '--delete', '-m', '-M', '--move', '-f', '--force', '-c', '-C'].includes(a))) block(`deleting, renaming or forcing branches: ${msg}`);
-  if (sub === 'stash' && ['drop', 'clear'].includes((rest[0] || '').toLowerCase())) block(`git stash ${rest[0]}: ${msg}`);
-  if (sub === 'worktree' && ['remove', 'prune'].includes((rest[0] || '').toLowerCase())) block(`git worktree ${rest[0]}: ${msg}`);
+  if (
+    sub === 'checkout' &&
+    rest.some((a) => a === '--' || a === '.' || a === '-f' || a === '--force')
+  )
+    block(`git checkout that discards changes: ${msg}`);
+  if (
+    sub === 'switch' &&
+    rest.some((a) => ['-f', '--force', '--discard-changes', '-C'].includes(a))
+  )
+    block(`forced git switch: ${msg}`);
+  if (
+    sub === 'branch' &&
+    rest.some((a) =>
+      ['-d', '-D', '--delete', '-m', '-M', '--move', '-f', '--force', '-c', '-C'].includes(a),
+    )
+  )
+    block(`deleting, renaming or forcing branches: ${msg}`);
+  if (sub === 'stash' && ['drop', 'clear'].includes((rest[0] || '').toLowerCase()))
+    block(`git stash ${rest[0]}: ${msg}`);
+  if (sub === 'worktree' && ['remove', 'prune'].includes((rest[0] || '').toLowerCase()))
+    block(`git worktree ${rest[0]}: ${msg}`);
 }
 
 const GH_READ_ONLY = new Set(['view', 'list', 'status', 'checks', 'diff', 'watch']);
 function checkGh(args) {
   const [group = '', action = ''] = args.map((a) => a.toLowerCase());
-  if (['pr', 'issue', 'run', 'workflow', 'release', 'repo'].includes(group) && GH_READ_ONLY.has(action)) return;
-  block(`gh ${group} ${action}: Claude drafts PRs, issues and releases as text; the developer publishes them.`);
+  if (
+    ['pr', 'issue', 'run', 'workflow', 'release', 'repo'].includes(group) &&
+    GH_READ_ONLY.has(action)
+  )
+    return;
+  block(
+    `gh ${group} ${action}: Claude drafts PRs, issues and releases as text; the developer publishes them.`,
+  );
 }
 
 function checkNpm(prog, args) {
   const a = args.map((x) => x.toLowerCase());
-  if (a.includes('-g') || a.includes('--global') || a.includes('--location=global')) block(`${prog} global install: install tools as devDependencies instead.`);
-  if (['publish', 'unpublish', 'link', 'adduser', 'login', 'logout', 'token', 'owner', 'access', 'deprecate'].includes(a[0])) block(`${prog} ${a[0]} is not allowed.`);
-  if (a[0] === 'config' && a[1] !== 'get' && a[1] !== 'list') block(`${prog} config changes are not allowed.`);
-  if (prog === 'npx' && (a.includes('-y') || a.includes('--yes'))) block('npx --yes downloads and runs packages without asking. Add the tool to devDependencies.');
-  if (a.includes('drizzle-kit') && a.includes('push')) block('drizzle-kit push skips migrations. Use npm run db:generate and npm run db:migrate.');
-  if (a.some((x) => x.startsWith('db:migrate:remote'))) block('db:migrate:remote migrates staging or production and runs only in GitHub Actions. Use npm run db:migrate for the local database.');
+  if (a.includes('-g') || a.includes('--global') || a.includes('--location=global'))
+    block(`${prog} global install: install tools as devDependencies instead.`);
+  if (
+    [
+      'publish',
+      'unpublish',
+      'link',
+      'adduser',
+      'login',
+      'logout',
+      'token',
+      'owner',
+      'access',
+      'deprecate',
+    ].includes(a[0])
+  )
+    block(`${prog} ${a[0]} is not allowed.`);
+  if (a[0] === 'config' && a[1] !== 'get' && a[1] !== 'list')
+    block(`${prog} config changes are not allowed.`);
+  if (prog === 'npx' && (a.includes('-y') || a.includes('--yes')))
+    block('npx --yes downloads and runs packages without asking. Add the tool to devDependencies.');
+  if (a.includes('drizzle-kit') && a.includes('push'))
+    block('drizzle-kit push skips migrations. Use npm run db:generate and npm run db:migrate.');
+  if (a.some((x) => x.startsWith('db:migrate:remote')))
+    block(
+      'db:migrate:remote migrates staging or production and runs only in GitHub Actions. Use npm run db:migrate for the local database.',
+    );
 }
 
 const SYSTEM_PROGRAMS = new Set([
-  'sudo', 'su', 'runas', 'shutdown', 'reboot', 'halt', 'format', 'diskpart', 'mkfs', 'fdisk', 'reg', 'regedit',
-  'setx', 'sc', 'net', 'netsh', 'takeown', 'icacls', 'schtasks', 'bcdedit', 'choco', 'winget', 'scoop', 'apt',
-  'apt-get', 'brew', 'dnf', 'yum', 'pacman', 'chown', 'crontab', 'launchctl', 'systemctl',
-  'stop-computer', 'restart-computer', 'format-volume', 'clear-disk', 'set-executionpolicy', 'set-itemproperty',
-  'new-itemproperty', 'remove-itemproperty', 'start-process', 'invoke-expression', 'iex', 'set-service', 'new-service',
+  'sudo',
+  'su',
+  'runas',
+  'shutdown',
+  'reboot',
+  'halt',
+  'format',
+  'diskpart',
+  'mkfs',
+  'fdisk',
+  'reg',
+  'regedit',
+  'setx',
+  'sc',
+  'net',
+  'netsh',
+  'takeown',
+  'icacls',
+  'schtasks',
+  'bcdedit',
+  'choco',
+  'winget',
+  'scoop',
+  'apt',
+  'apt-get',
+  'brew',
+  'dnf',
+  'yum',
+  'pacman',
+  'chown',
+  'crontab',
+  'launchctl',
+  'systemctl',
+  'stop-computer',
+  'restart-computer',
+  'format-volume',
+  'clear-disk',
+  'set-executionpolicy',
+  'set-itemproperty',
+  'new-itemproperty',
+  'remove-itemproperty',
+  'start-process',
+  'invoke-expression',
+  'iex',
+  'set-service',
+  'new-service',
 ]);
 
 const FILE_WRITERS = new Set([
-  'rm', 'rmdir', 'del', 'erase', 'rd', 'mv', 'move', 'cp', 'copy', 'xcopy', 'robocopy', 'mkdir', 'md', 'touch',
-  'tee', 'ln', 'chmod', 'truncate', 'dd', 'sed', 'remove-item', 'ri', 'move-item', 'mi', 'copy-item', 'cpi',
-  'new-item', 'ni', 'set-content', 'sc', 'add-content', 'ac', 'out-file', 'rename-item', 'rni', 'clear-content',
+  'rm',
+  'rmdir',
+  'del',
+  'erase',
+  'rd',
+  'mv',
+  'move',
+  'cp',
+  'copy',
+  'xcopy',
+  'robocopy',
+  'mkdir',
+  'md',
+  'touch',
+  'tee',
+  'ln',
+  'chmod',
+  'truncate',
+  'dd',
+  'sed',
+  'remove-item',
+  'ri',
+  'move-item',
+  'mi',
+  'copy-item',
+  'cpi',
+  'new-item',
+  'ni',
+  'set-content',
+  'sc',
+  'add-content',
+  'ac',
+  'out-file',
+  'rename-item',
+  'rni',
+  'clear-content',
 ]);
 
 const ENV_FILE = /(^|[\\/])\.env(\.(?!example$)[\w.-]+)?$/i;
-const DOWNLOADERS = new Set(['curl', 'wget', 'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm']);
-const SHELLS = new Set(['sh', 'bash', 'zsh', 'pwsh', 'powershell', 'iex', 'invoke-expression', 'node', 'python', 'python3']);
+const DOWNLOADERS = new Set([
+  'curl',
+  'wget',
+  'invoke-webrequest',
+  'iwr',
+  'invoke-restmethod',
+  'irm',
+]);
+const SHELLS = new Set([
+  'sh',
+  'bash',
+  'zsh',
+  'pwsh',
+  'powershell',
+  'iex',
+  'invoke-expression',
+  'node',
+  'python',
+  'python3',
+]);
 
 // Download piped into a shell anywhere in the command.
 for (let i = 0; i < tokens.length; i++) {
@@ -227,21 +415,27 @@ for (const rawSeg of segments) {
     continue;
   }
 
-  if (SYSTEM_PROGRAMS.has(prog)) block(`${prog} changes system settings or runs with elevated rights.`);
+  if (SYSTEM_PROGRAMS.has(prog))
+    block(`${prog} changes system settings or runs with elevated rights.`);
   if (prog === 'git') checkGit(args);
   if (prog === 'gh') checkGh(args);
-  if (prog === 'npm' || prog === 'npx' || prog === 'pnpm' || prog === 'yarn' || prog === 'bun') checkNpm(prog, args);
+  if (prog === 'npm' || prog === 'npx' || prog === 'pnpm' || prog === 'yarn' || prog === 'bun')
+    checkNpm(prog, args);
 
   // Secrets: any argument that names a real .env file (.env.example is fine).
   for (const a of args) {
-    if (ENV_FILE.test(a.replace(/^-[\w-]+[:=]/, ''))) block(`${a} may hold secrets. Only .env.example may be read or edited.`);
+    if (ENV_FILE.test(a.replace(/^-[\w-]+[:=]/, '')))
+      block(`${a} may hold secrets. Only .env.example may be read or edited.`);
   }
 
   // Recursive deletes of broad targets.
-  const recursive = args.some((a) => /^-[a-z]*r[a-z]*$/i.test(a) || /^-recurse$/i.test(a) || /^\/s$/i.test(a));
+  const recursive = args.some(
+    (a) => /^-[a-z]*r[a-z]*$/i.test(a) || /^-recurse$/i.test(a) || /^\/s$/i.test(a),
+  );
   if (recursive && ['rm', 'rmdir', 'rd', 'del', 'erase', 'remove-item', 'ri'].includes(prog)) {
     for (const a of args) {
-      if (['/', '/*', '*', '.', './', '..', '~', 'c:', 'c:/', 'c:\\'].includes(a.toLowerCase())) block(`recursive delete of "${a}" is too broad.`);
+      if (['/', '/*', '*', '.', './', '..', '~', 'c:', 'c:/', 'c:\\'].includes(a.toLowerCase()))
+        block(`recursive delete of "${a}" is too broad.`);
     }
   }
 

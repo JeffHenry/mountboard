@@ -6,17 +6,17 @@ The developer commits, pushes, merges and releases. Claude Code drafts, builds, 
 
 ## The lifecycle of one feature
 
-| Step | Who | What happens |
-| --- | --- | --- |
-| 1. Draft | Claude Code, then you | `/feature-draft <name>` writes `docs/features/NNN-slug.md` and prints the issue text. You create the GitHub issue and note its number in the draft |
-| 2. Branch | You (or approve Claude's prompt) | `git switch main`, `git pull`, `git switch -c feat/<issue>-<slug>` |
-| 3. Build | Claude Code | Plans, waits for your OK, writes tests, implements, runs `npm run check` |
-| 4. Review | Claude Code, then you | `/self-review` finds and fixes issues. You read the diff in VS Code's Source Control view |
-| 5. Commit | You | `/ship-prep <issue>` prints commit messages and commands. You run them. Husky runs lint-staged and commitlint on each commit |
-| 6. Pull request | You | `git push -u origin <branch>`, then `gh pr create --body-file .pr-body.md` (or the GitHub website). CI runs and Vercel posts a preview link |
-| 7. QA | You | Click through the preview on your phone. Tick the PR checklist. Fix anything on the same branch and push again |
-| 8. Merge | You | Squash merge once every required check is green. GitHub deletes the branch. Staging migrates and deploys |
-| 9. Release | You | Actions tab, "Release to production", enter a version, approve. Production migrates and deploys |
+| Step            | Who                              | What happens                                                                                                                                       |
+| --------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Draft        | Claude Code, then you            | `/feature-draft <name>` writes `docs/features/NNN-slug.md` and prints the issue text. You create the GitHub issue and note its number in the draft |
+| 2. Branch       | You (or approve Claude's prompt) | `git switch main`, `git pull`, `git switch -c feat/<issue>-<slug>`                                                                                 |
+| 3. Build        | Claude Code                      | Plans, waits for your OK, writes tests, implements, runs `npm run check`                                                                           |
+| 4. Review       | Claude Code, then you            | `/self-review` finds and fixes issues. You read the diff in VS Code's Source Control view                                                          |
+| 5. Commit       | You                              | `/ship-prep <issue>` prints commit messages and commands. You run them. Husky runs lint-staged and commitlint on each commit                       |
+| 6. Pull request | You                              | `git push -u origin <branch>`, then `gh pr create --body-file .pr-body.md` (or the GitHub website). CI runs and Vercel posts a preview link        |
+| 7. QA           | You                              | Click through the preview on your phone. Tick the PR checklist. Fix anything on the same branch and push again                                     |
+| 8. Merge        | You                              | Squash merge once every required check is green. GitHub deletes the branch. Staging migrates and deploys                                           |
+| 9. Release      | You                              | Actions tab, "Release to production", enter a version, approve. Production migrates and deploys                                                    |
 
 Hotfixes follow the same path on a `fix/<issue>-<slug>` branch, then a patch release.
 
@@ -28,12 +28,12 @@ Hotfixes follow the same path on a `fix/<issue>-<slug>` branch, then a patch rel
 
 ## Environments
 
-| Environment | App | Database | Deploys when |
-| --- | --- | --- | --- |
-| Local | `npm run dev` | Local Supabase (Docker) | You run it |
-| Preview | Vercel preview, one per PR | Staging Supabase | Every push to a PR branch |
-| Staging | Vercel project `mountboard-staging`, production branch `main` | Staging Supabase | Every merge to `main` |
-| Production | Vercel project `mountboard`, production branch `release` | Production Supabase | The release workflow moves `release` |
+| Environment | App                                                           | Database                | Deploys when                         |
+| ----------- | ------------------------------------------------------------- | ----------------------- | ------------------------------------ |
+| Local       | `npm run dev`                                                 | Local Supabase (Docker) | You run it                           |
+| Preview     | Vercel preview, one per PR                                    | Staging Supabase        | Every push to a PR branch            |
+| Staging     | Vercel project `mountboard-staging`, production branch `main` | Staging Supabase        | Every merge to `main`                |
+| Production  | Vercel project `mountboard`, production branch `release`      | Production Supabase     | The release workflow moves `release` |
 
 Previews share the staging database, and migrations reach staging only after merge. For a PR that changes the schema, QA it locally rather than on the preview.
 
@@ -41,14 +41,14 @@ Staging also deploys the app and runs `deploy-staging.yml` at the same time, so 
 
 ## Checks on every pull request
 
-| Check | Workflow | What it enforces |
-| --- | --- | --- |
-| `pr-title` | ci.yml | Conventional Commit PR title (it becomes the squash commit message) |
-| `quality` | ci.yml | ESLint, Prettier, TypeScript, unit tests with coverage thresholds, schema matches migrations |
-| `build` | ci.yml | `next build` succeeds |
-| `integration` | ci.yml | Migrations apply to a fresh local Supabase; integration and Playwright e2e tests pass |
-| `dependency-review` | ci.yml | No new dependency with a known high-severity vulnerability |
-| `codeql (javascript-typescript)`, `codeql (actions)` | codeql.yml | Static security analysis of the code and the workflows |
+| Check                                                | Workflow   | What it enforces                                                                             |
+| ---------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `pr-title`                                           | ci.yml     | Conventional Commit PR title (it becomes the squash commit message)                          |
+| `quality`                                            | ci.yml     | ESLint, Prettier, TypeScript, unit tests with coverage thresholds, schema matches migrations |
+| `build`                                              | ci.yml     | `next build` succeeds                                                                        |
+| `integration`                                        | ci.yml     | Migrations apply to a fresh local Supabase; integration and Playwright e2e tests pass        |
+| `dependency-review`                                  | ci.yml     | No new dependency with a known high-severity vulnerability                                   |
+| `codeql (javascript-typescript)`, `codeql (actions)` | codeql.yml | Static security analysis of the code and the workflows                                       |
 
 Jobs skip their steps until the app exists (`package-lock.json`, `supabase/config.toml`, `playwright.config.ts`), so the first push passes before milestone 2 is built.
 
@@ -145,13 +145,13 @@ Then edit `.github/CODEOWNERS` with your username and commit that on your first 
 
 ## What protects your machine, and what doesn't
 
-| Layer | Enforced by | Covers |
-| --- | --- | --- |
-| `CLAUDE.md`, `.claude/rules/` | Claude's judgment | How Claude should work. Guidance only |
-| Permission rules in `.claude/settings.json` | Claude Code | Denies git history changes, GitHub writes, global installs, `.env` access, remote migrations; asks before installs, branch changes, deletes, edits to CI and Claude config |
-| `blockReadsOutsideWorkingDirectories`, `blockWritesOutsideWorkingDirectories` | Claude Code | Claude's file tools can't read or write outside the project |
-| `.claude/hooks/guard-commands.mjs` | Claude Code PreToolUse hook | Catches rewritten forms the rules miss: `git -C . push`, `bash -c "..."`, `cd ..`, absolute paths, redirects out of the project, `curl \| sh`, system tools |
-| Rulesets and required checks | GitHub | Nothing reaches `main` without a PR and green checks, even if something slips locally |
+| Layer                                                                         | Enforced by                 | Covers                                                                                                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md`, `.claude/rules/`                                                 | Claude's judgment           | How Claude should work. Guidance only                                                                                                                                      |
+| Permission rules in `.claude/settings.json`                                   | Claude Code                 | Denies git history changes, GitHub writes, global installs, `.env` access, remote migrations; asks before installs, branch changes, deletes, edits to CI and Claude config |
+| `blockReadsOutsideWorkingDirectories`, `blockWritesOutsideWorkingDirectories` | Claude Code                 | Claude's file tools can't read or write outside the project                                                                                                                |
+| `.claude/hooks/guard-commands.mjs`                                            | Claude Code PreToolUse hook | Catches rewritten forms the rules miss: `git -C . push`, `bash -c "..."`, `cd ..`, absolute paths, redirects out of the project, `curl \| sh`, system tools                |
+| Rulesets and required checks                                                  | GitHub                      | Nothing reaches `main` without a PR and green checks, even if something slips locally                                                                                      |
 
 None of this is a sandbox. Shell commands run with your user's rights, and text matching can be worked around. For a hard boundary, run Claude Code inside WSL2 and turn on Bash sandboxing with `/sandbox`, or use a dev container. Don't run Claude Code with `--dangerously-skip-permissions`; the project settings disable bypass mode anyway.
 

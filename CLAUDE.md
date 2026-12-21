@@ -13,19 +13,19 @@ MountBoard tracks taxidermy mounts from drop-off to pickup, keeps state wildlife
 
 ## Commands
 
-| Task | Command |
-| --- | --- |
-| Everything CI checks, in one go | `npm run check` |
-| Lint / fix | `npm run lint` / `npm run lint:fix` |
-| Format / verify formatting | `npm run format` / `npm run format:check` |
-| Type check | `npm run typecheck` |
-| Unit tests / with coverage | `npm run test` / `npm run test:coverage` |
-| Integration tests (local Supabase) | `npm run test:integration` |
-| E2E tests | `npm run test:e2e` |
-| Start / stop / inspect local Supabase | `npm run db:start` / `npm run db:stop` / `npm run db:status` |
-| Generate a migration from schema changes | `npm run db:generate` |
-| Apply migrations to the LOCAL database only | `npm run db:migrate` |
-| Check migration history is consistent (CI also fails if the schema has changes with no migration) | `npm run db:check` |
+| Task                                                                                              | Command                                                      |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Everything CI checks, in one go                                                                   | `npm run check`                                              |
+| Lint / fix                                                                                        | `npm run lint` / `npm run lint:fix`                          |
+| Format / verify formatting                                                                        | `npm run format` / `npm run format:check`                    |
+| Type check                                                                                        | `npm run typecheck`                                          |
+| Unit tests / with coverage                                                                        | `npm run test` / `npm run test:coverage`                     |
+| Integration tests (local Supabase)                                                                | `npm run test:integration`                                   |
+| E2E tests                                                                                         | `npm run test:e2e`                                           |
+| Start / stop / inspect local Supabase                                                             | `npm run db:start` / `npm run db:stop` / `npm run db:status` |
+| Generate a migration from schema changes                                                          | `npm run db:generate`                                        |
+| Apply migrations to the LOCAL database only                                                       | `npm run db:migrate`                                         |
+| Check migration history is consistent (CI also fails if the schema has changes with no migration) | `npm run db:check`                                           |
 
 If a script in this table doesn't exist yet, add it to `package.json` rather than running the tool by another route.
 
