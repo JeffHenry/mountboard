@@ -1,0 +1,38 @@
+# After a PR merges to main: apply new migrations to the staging database.
+# Vercel deploys the app itself (the staging Vercel project's production branch is `main`).
+# Requires the `staging` environment with the STAGING_DATABASE_URL secret.
+name: Deploy staging
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "drizzle/**"
+      - "src/db/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: migrate-staging
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations to staging
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          SKIP_ENV_VALIDATION: "true"
+        run: npm run db:migrate:remote

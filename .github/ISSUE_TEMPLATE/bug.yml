@@ -1,0 +1,38 @@
+name: Bug
+description: Something that doesn't work as the feature draft or README says it should.
+title: "fix(<scope>): <what's wrong>"
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where
+      options:
+        - Local
+        - PR preview
+        - Staging
+        - Production
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Logs, screenshots, notes
+      description: No customer names, addresses, license or tag numbers.

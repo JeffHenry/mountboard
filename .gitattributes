@@ -1,0 +1,5 @@
+# Store text with LF line endings so Windows and CI agree. Git converts on checkout as needed.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

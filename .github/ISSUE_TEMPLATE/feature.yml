@@ -1,0 +1,51 @@
+name: Feature
+description: A new capability inside the MVP scope. Draft it in docs/features/ first (/feature-draft in Claude Code).
+title: "feat(<scope>): <short summary>"
+labels: ["type: feature", "status: draft"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Two sentences. What it does and who it's for.
+    validations:
+      required: true
+  - type: input
+    id: draft
+    attributes:
+      label: Feature draft
+      description: Path to the spec, e.g. docs/features/003-tag-codes.md
+      placeholder: docs/features/NNN-slug.md
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable checklist, copied from the draft.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options:
+        - S (under a day)
+        - M (1-3 days)
+        - L (split before starting)
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      options:
+        - 2 Foundation
+        - 3 Intake and job board
+        - 4 Stage updates and photos
+        - 5 Customer status page
+        - 6 Payments ledger
+        - 7 State ledger
+        - 8 Pickup, unclaimed and polish
