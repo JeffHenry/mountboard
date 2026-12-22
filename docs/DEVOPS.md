@@ -88,7 +88,7 @@ Then edit `.github/CODEOWNERS` with your username and commit that on your first 
 
 - Pull requests: allow squash merging only. Default commit message: "Pull request title and description"
 - Turn on "Automatically delete head branches" and "Always suggest updating pull request branches"
-- Labels (Issues > Labels): create `type: bug`, `type: feature` and `status: draft`. The issue forms apply them, and GitHub silently drops labels that don't exist
+- Labels (Issues > Labels): create `type: bug`, `type: feature`, `type: task` and `status: draft`. The issue forms (Feature, Bug, Task) apply them, and GitHub silently drops labels that don't exist
 
 ### 5. Security (Settings > Advanced Security)
 
