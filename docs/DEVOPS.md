@@ -88,7 +88,7 @@ Then edit `.github/CODEOWNERS` with your username and commit that on your first 
 
 - Pull requests: allow squash merging only. Default commit message: "Pull request title and description"
 - Turn on "Automatically delete head branches" and "Always suggest updating pull request branches"
-- Labels (Issues > Labels): create `type: bug`, `type: feature` and `status: draft`. The issue forms apply them, and GitHub silently drops labels that don't exist
+- Labels (Issues > Labels): create `type: bug`, `type: feature`, `type: task` and `status: draft`. The issue forms (Feature, Bug, Task) apply them, and GitHub silently drops labels that don't exist
 
 ### 5. Security (Settings > Advanced Security)
 
@@ -115,6 +115,7 @@ Then edit `.github/CODEOWNERS` with your username and commit that on your first 
 - From each project's Connect button, copy two connection strings and keep them with the database password:
   - **Session pooler** (port 5432) for the GitHub environment secrets in step 8. Don't use the Direct connection: it's IPv6-only on the free plan, and GitHub's runners can't reach IPv6
   - **Transaction pooler** (port 6543) for Vercel's `DATABASE_URL` in step 9, as Supabase recommends for serverless functions
+- Replace `[YOUR-DATABASE-PASSWORD]` in each string, brackets included, with the real password. The easiest choice is a generated password of letters and digits. If the password has symbols, percent-encode them (`%`→`%25`, `@`→`%40`, `#`→`%23`, `/`→`%2F`, `?`→`%3F`, `:`→`%3A`), or the migration fails with "URI malformed". Don't paste the password into an online encoder
 - After step 9, set each project's Authentication > URL Configuration: Site URL to that Vercel project's domain, and for staging also add your Vercel preview URL pattern to Redirect URLs so magic links work on PR previews
 
 ### 8. GitHub environments (Settings > Environments)
@@ -124,10 +125,21 @@ Then edit `.github/CODEOWNERS` with your username and commit that on your first 
 
 ### 9. Vercel
 
-Do this once the foundation branch is pushed; before that there's no app to build.
+Do this once the foundation PR has merged to `main`. Vercel detects the framework from the default branch when you import, so an import before the app is on `main` sets the Framework Preset to "Other", and builds then fail with "No Output Directory named public".
 
-- Project `mountboard-staging` from this repo: production branch `main`, env vars from `.env.example` filled with staging values (`DATABASE_URL` is the Transaction pooler string). Previews for PRs come from this project. Optionally, set its Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" = "release" ] && exit 0 || exit 1` so it skips the `release` branch
-- Project `mountboard` from the same repo: production branch `release`, env vars filled with production values. Set Git > Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" = "release" ] && exit 1 || exit 0` so it builds only `release` (Vercel builds when the command exits 1 and skips when it exits 0)
+Vercel's names differ from ours. In each Vercel project, "Production" means that project's production branch and "Preview" means every other branch. In `mountboard-staging`, Production is our staging site.
+
+For both projects:
+
+- Import the repo, then check that Framework Preset is **Next.js** and that the Build Command, Output Directory and Install Command overrides are off. If a build fails with "No Output Directory named public", fix the preset in Settings > Build and Deployment and redeploy
+- Node.js version 24.x (Settings > Build and Deployment), to match `.nvmrc`
+- Env vars come from `.env.example`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to type **Config**: Next.js puts them in the browser bundle, so "Sensitive" protects nothing and Vercel warns about it. Set `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` (the Transaction pooler string) to **Sensitive**. Leave out `RESEND_API_KEY` until email exists, and never set `SKIP_ENV_VALIDATION`, which is for CI only
+- Env vars are built into the app, so redeploy after changing one
+
+Then:
+
+- Project `mountboard-staging` from this repo: production branch `main`, staging values applied to Production and Preview, so PR previews use the staging database. Optionally, set its Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" = "release" ] && exit 0 || exit 1` so it skips the `release` branch
+- Project `mountboard` from the same repo: production values applied to Production only. Set the production branch to `release` in Settings > Environments > Production > Branch Tracking; the import sets it to `main`, and a `release` deployment labelled Preview means it's still `main`. Set the Ignored Build Step to `[ "$VERCEL_GIT_COMMIT_REF" = "release" ] && exit 1 || exit 0` so it builds only `release` (Vercel builds when the command exits 1 and skips when it exits 0). It has nothing to deploy until the first release creates the `release` branch. If you create the project after that, go to Deployments > Create Deployment and deploy `release` once by hand
 - Server code validates env vars the first time it reads them (`src/server/env.ts`), so a missing variable fails with its name rather than a confusing error later
 - Vercel's Hobby plan is for non-commercial use. Move to Pro before charging shops
 

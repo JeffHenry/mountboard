@@ -1,0 +1,29 @@
+name: Task
+description: Chore, docs, CI, refactor or test work that adds no feature and fixes no app bug.
+title: "<type>(<scope>): <short summary>"
+labels: ["type: task"]
+body:
+  - type: markdown
+    attributes:
+      value: "Title types: chore, docs, ci, refactor, test. The branch is named `<type>/<issue-number>-<short-slug>`."
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What needs doing and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable checklist. Done when every box can be ticked.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Links, logs, related issues. No secrets, customer names, addresses, license or tag numbers.
