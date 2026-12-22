@@ -19,5 +19,5 @@ paths:
 - Every tenant-scoped query has an integration test where a second shop tries to read or change the row and fails
 - Keep the RLS lockdown tests from ADR 0002 passing: every `public` table has RLS enabled, and the anon key reads no rows
 - E2E tests in `tests/e2e/` use Playwright locators by role and label (`getByRole`, `getByLabel`), not CSS selectors or test IDs unless there's no accessible name
-- Coverage thresholds live in `vitest.config.ts`: 80% lines overall, 90% for `src/rules/` and `src/lib/money.ts`. Never lower them
+- Coverage thresholds live in `vitest.config.mts`: 80% lines overall, 90% for `src/rules/` and `src/lib/money.ts`. Never lower them
 - No `.only`, no `.skip` without an issue number in a comment, no snapshot tests for logic

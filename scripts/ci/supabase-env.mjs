@@ -22,7 +22,9 @@ const env = {
   DATABASE_URL: pick('DB_URL'),
 };
 
-const missing = Object.entries(env).filter(([, v]) => !v).map(([k]) => k);
+const missing = Object.entries(env)
+  .filter(([, v]) => !v)
+  .map(([k]) => k);
 if (missing.length) {
   console.error(`supabase status did not provide: ${missing.join(', ')}`);
   process.exit(1);

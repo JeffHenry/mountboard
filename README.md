@@ -32,9 +32,9 @@ Next.js (App Router, TypeScript), Supabase (Postgres, Auth, Storage), Drizzle OR
 
 ## Development
 
-- Requirements: Node (version in `.nvmrc`), Git for Windows, Docker Desktop (for local Supabase), the Supabase CLI
-- Setup: `npm ci`, `supabase start`, copy `.env.example` to `.env.local` and fill it from `supabase status`, then `npm run db:migrate` and `npm run dev`
-- Before opening a PR: `npm run check`
+- Requirements: Node (version in `.nvmrc`), Git for Windows, Docker Desktop (for local Supabase). The Supabase CLI comes with `npm ci`
+- Setup: `npm ci`, `npm run db:start`, copy `.env.example` to `.env.local` and fill it from `npm run db:status`, then `npm run db:migrate` and `npm run dev`. Run `npx playwright install chromium` once for the e2e tests
+- Before opening a PR: `npm run check`, plus `npm run test:integration` and `npm run test:e2e` (they need local Supabase running)
 - Workflow, branching, releases: [docs/DEVOPS.md](docs/DEVOPS.md)
 
 ## Rules for contributors (and Claude Code)
